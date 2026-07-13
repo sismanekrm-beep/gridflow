@@ -387,7 +387,7 @@ export default function Categories() {
               <strong style={{ color: '#0F172A' }}>"{deleteTarget.name}"</strong> kategorisi silinecek.
             </p>
             <p style={{ fontSize: '12px', color: '#DC2626', margin: '0 0 20px', padding: '8px 12px', backgroundColor: '#FEF2F2', borderRadius: '7px', border: '1px solid #FCA5A5' }}>
-              Bu kategoriye atanmış <strong>{deleteTarget.product_count || 0} ürün</strong>ün kategori bağlantısı kaldırılacak.
+              Bu kategoriye atanmış <strong>{deleteTarget.product_count || 0} ürün de kalıcı olarak silinecek</strong>. Bu işlem geri alınamaz.
             </p>
             <div style={{ display: 'flex', gap: '10px' }}>
               <button onClick={() => setDeleteTarget(null)} style={{ flex: 1, padding: '10px', fontSize: '13px', border: `1px solid ${BORDER}`, borderRadius: '8px', background: '#fff', cursor: 'pointer' }}>İptal</button>

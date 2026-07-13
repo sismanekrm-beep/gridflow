@@ -331,6 +331,9 @@ class ProductUpdate(BaseModel):
     category_id: Optional[str] = None
     custom_fields: Optional[dict] = None
 
+class BulkDeleteRequest(BaseModel):
+    ids: List[str]
+
 class SettingsUpdate(BaseModel):
     brand_name: Optional[str] = None
     brand_logo_url: Optional[str] = None
@@ -597,11 +600,11 @@ async def create_category(category: CategoryCreate, current_user = Depends(get_c
     return d
 
 @api_router.put("/categories/{cat_id}")
-async def update_category(cat_id: str, category: CategoryUpdate):
+async def update_category(cat_id: str, category: CategoryUpdate, current_user = Depends(get_current_user)):
     upd = category.model_dump(exclude_unset=True)
     if not upd:
         raise HTTPException(400, "Güncellenecek alan yok")
-    res = await db.categories.update_one({"id": cat_id}, {"$set": upd})
+    res = await db.categories.update_one({"id": cat_id, "user_id": current_user["id"]}, {"$set": upd})
     if res.matched_count == 0:
         raise HTTPException(404, "Kategori bulunamadı")
     cat = await db.categories.find_one({"id": cat_id}, {"_id": 0})
@@ -609,12 +612,12 @@ async def update_category(cat_id: str, category: CategoryUpdate):
     return cat
 
 @api_router.delete("/categories/{cat_id}")
-async def delete_category(cat_id: str):
-    await db.products.update_many({"category_id": cat_id}, {"$unset": {"category_id": ""}})
-    res = await db.categories.delete_one({"id": cat_id})
+async def delete_category(cat_id: str, current_user = Depends(get_current_user)):
+    del_res = await db.products.delete_many({"category_id": cat_id, "user_id": current_user["id"]})
+    res = await db.categories.delete_one({"id": cat_id, "user_id": current_user["id"]})
     if res.deleted_count == 0:
         raise HTTPException(404, "Kategori bulunamadı")
-    return {"message": "Kategori silindi"}
+    return {"message": "Kategori silindi", "products_deleted": del_res.deleted_count}
 
 @api_router.post("/categories/{cat_id}/duplicate")
 async def duplicate_category(cat_id: str, current_user = Depends(get_current_user)):
@@ -1001,20 +1004,27 @@ async def create_product(product: ProductCreate, current_user = Depends(get_curr
     return d
 
 @api_router.put("/products/{product_id}")
-async def update_product(product_id: str, product: ProductUpdate):
+async def update_product(product_id: str, product: ProductUpdate, current_user = Depends(get_current_user)):
     update_data = product.model_dump(exclude_unset=True)
     if not update_data:
         raise HTTPException(400, "Güncellenecek alan yok")
-    res = await db.products.update_one({"id": product_id}, {"$set": update_data})
+    res = await db.products.update_one({"id": product_id, "user_id": current_user["id"]}, {"$set": update_data})
     if res.matched_count == 0:
         raise HTTPException(404, "Ürün bulunamadı")
     updated = await db.products.find_one({"id": product_id}, {"_id": 0})
     await enrich_products_with_category([updated])
     return updated
 
+@api_router.post("/products/bulk-delete")
+async def bulk_delete_products(payload: BulkDeleteRequest, current_user = Depends(get_current_user)):
+    if not payload.ids:
+        raise HTTPException(400, "Silinecek ürün seçilmedi")
+    res = await db.products.delete_many({"id": {"$in": payload.ids}, "user_id": current_user["id"]})
+    return {"deleted": res.deleted_count}
+
 @api_router.delete("/products/{product_id}")
-async def delete_product(product_id: str):
-    res = await db.products.delete_one({"id": product_id})
+async def delete_product(product_id: str, current_user = Depends(get_current_user)):
+    res = await db.products.delete_one({"id": product_id, "user_id": current_user["id"]})
     if res.deleted_count == 0:
         raise HTTPException(404, "Ürün bulunamadı")
     return {"message": "Ürün başarıyla silindi"}

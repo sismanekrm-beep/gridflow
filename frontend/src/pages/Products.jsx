@@ -77,6 +77,8 @@ export default function Products() {
   const [form, setForm]               = useState(emptyForm);
   const [saving, setSaving]           = useState(false);
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [bulkDeleteConfirm, setBulkDeleteConfirm] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
   const [importing, setImporting]     = useState(false);
   const [importResult, setImportResult] = useState(null);
 
@@ -207,6 +209,20 @@ export default function Products() {
     } catch { toast.error('Silme başarısız'); }
   };
 
+  const handleBulkDelete = async () => {
+    if (selectedItems.length === 0) return;
+    setBulkDeleting(true);
+    try {
+      const ids = selectedItems.map(i => i.id);
+      const res = await axios.post(`${BACKEND_URL}/api/products/bulk-delete`, { ids });
+      toast.success(`${res.data.deleted} ürün silindi`);
+      setSelectedItems([]);
+      setBulkDeleteConfirm(false);
+      loadProducts();
+    } catch { toast.error('Toplu silme başarısız'); }
+    finally { setBulkDeleting(false); }
+  };
+
   const handleDownloadTemplate = async () => {
     const params = filterCategoryId ? `?category_id=${filterCategoryId}` : '';
     try {
@@ -276,6 +292,12 @@ export default function Products() {
             style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 14px', fontSize: '13px', fontWeight: 600, backgroundColor: '#fff', color: PRIMARY, border: 'none', borderRadius: '7px', cursor: 'pointer' }}
           >
             <Printer size={14} /> Etiket Hazırla
+          </button>
+          <button
+            onClick={() => setBulkDeleteConfirm(true)}
+            style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 14px', fontSize: '13px', fontWeight: 600, backgroundColor: '#DC2626', color: '#fff', border: 'none', borderRadius: '7px', cursor: 'pointer' }}
+          >
+            <Trash2 size={14} /> Seçilenleri Sil
           </button>
           <button
             onClick={clearSelection}
@@ -672,6 +694,21 @@ export default function Products() {
             <div style={{ display: 'flex', gap: '10px' }}>
               <button onClick={() => setDeleteTarget(null)} style={{ flex: 1, padding: '10px', fontSize: '13px', border: `1px solid ${BORDER}`, borderRadius: '8px', background: '#fff', cursor: 'pointer' }}>İptal</button>
               <button onClick={handleDelete} style={{ flex: 1, padding: '10px', fontSize: '13px', fontWeight: 600, backgroundColor: '#DC2626', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer' }}>Sil</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── BULK DELETE ── */}
+      {bulkDeleteConfirm && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '16px' }}>
+          <div onClick={() => setBulkDeleteConfirm(false)} style={{ position: 'absolute', inset: 0, backgroundColor: 'rgba(0,0,0,0.45)' }} />
+          <div style={{ position: 'relative', backgroundColor: '#fff', borderRadius: '14px', padding: '24px', width: '100%', maxWidth: '400px', boxShadow: '0 20px 60px rgba(0,0,0,0.2)', zIndex: 1 }}>
+            <h2 style={{ fontSize: '17px', fontWeight: 700, color: '#0F172A', margin: '0 0 10px', fontFamily: "'Space Grotesk','Inter',sans-serif" }}>{selectedItems.length} Ürün Silinecek</h2>
+            <p style={{ fontSize: '13px', color: MUTED, margin: '0 0 20px' }}>Seçili <strong style={{ color: '#0F172A' }}>{selectedItems.length} ürün</strong> kalıcı olarak silinecek. Bu işlem geri alınamaz.</p>
+            <div style={{ display: 'flex', gap: '10px' }}>
+              <button onClick={() => setBulkDeleteConfirm(false)} style={{ flex: 1, padding: '10px', fontSize: '13px', border: `1px solid ${BORDER}`, borderRadius: '8px', background: '#fff', cursor: 'pointer' }}>İptal</button>
+              <button onClick={handleBulkDelete} disabled={bulkDeleting} style={{ flex: 1, padding: '10px', fontSize: '13px', fontWeight: 600, backgroundColor: '#DC2626', color: '#fff', border: 'none', borderRadius: '8px', cursor: bulkDeleting ? 'default' : 'pointer', opacity: bulkDeleting ? 0.7 : 1 }}>{bulkDeleting ? 'Siliniyor...' : 'Sil'}</button>
             </div>
           </div>
         </div>
