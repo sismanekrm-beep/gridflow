@@ -4,7 +4,7 @@ import { toast } from 'sonner';
 import {
   Plus, Search, Edit2, Trash2, Tag, ChevronLeft, ChevronRight,
   X, Package, FolderOpen, Download, FileUp, ArrowUp, ArrowDown,
-  ArrowUpDown, CheckSquare, Square, Printer
+  ArrowUpDown, CheckSquare, Square, Printer, Copy
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -181,6 +181,11 @@ export default function Products() {
   const openEdit = (p) => {
     setEditProduct(p);
     setForm({ code: p.code||'', name: p.name||'', measurement: p.measurement||'', standard_code: p.standard_code||'', quality: p.quality||'', description: p.description||'', default_qty: p.default_qty||1, barcode: p.barcode||'', category_id: p.category_id||'', custom_fields: p.custom_fields||{} });
+    setModalOpen(true);
+  };
+  const openDuplicate = (p) => {
+    setEditProduct(null);
+    setForm({ code: '', name: p.name||'', measurement: p.measurement||'', standard_code: p.standard_code||'', quality: p.quality||'', description: p.description||'', default_qty: p.default_qty||1, barcode: '', category_id: p.category_id||'', custom_fields: { ...(p.custom_fields||{}) } });
     setModalOpen(true);
   };
   const handleSave = async () => {
@@ -484,6 +489,11 @@ export default function Products() {
                             onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#F1F5F9'; e.currentTarget.style.color = '#0F172A'; }}
                             onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = MUTED; }}
                           ><Edit2 size={14} /></button>
+                          <button onClick={() => openDuplicate(p)} title="Benzer Ürün Oluştur" data-testid="products-row-duplicate-button"
+                            style={{ padding: '5px', borderRadius: '6px', background: 'none', border: 'none', cursor: 'pointer', color: MUTED, display: 'flex' }}
+                            onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#F1F5F9'; e.currentTarget.style.color = '#0F172A'; }}
+                            onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent'; e.currentTarget.style.color = MUTED; }}
+                          ><Copy size={14} /></button>
                           <button onClick={() => setDeleteTarget(p)} title="Sil" data-testid="products-row-delete-button"
                             style={{ padding: '5px', borderRadius: '6px', background: 'none', border: 'none', cursor: 'pointer', color: MUTED, display: 'flex' }}
                             onMouseEnter={e => { e.currentTarget.style.backgroundColor = '#FEF2F2'; e.currentTarget.style.color = '#DC2626'; }}
