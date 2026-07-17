@@ -575,8 +575,13 @@ async def delete_address(addr_id: str):
 @api_router.get("/categories")
 async def get_categories(current_user = Depends(get_current_user)):
     cats = await db.categories.find({"user_id": current_user["id"]}, {"_id": 0}).sort("name", 1).to_list(500)
+    counts = await db.products.aggregate([
+        {"$match": {"category_id": {"$in": [c["id"] for c in cats]}}},
+        {"$group": {"_id": "$category_id", "count": {"$sum": 1}}},
+    ]).to_list(None)
+    count_map = {c["_id"]: c["count"] for c in counts}
     for cat in cats:
-        cat['product_count'] = await db.products.count_documents({"category_id": cat['id']})
+        cat['product_count'] = count_map.get(cat['id'], 0)
     return cats
 
 @api_router.post("/categories")
@@ -1249,6 +1254,13 @@ app.add_middleware(
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
+
+@app.on_event("startup")
+async def create_indexes():
+    await db.products.create_index([("user_id", 1), ("code", 1)])
+    await db.products.create_index([("user_id", 1), ("category_id", 1)])
+    await db.products.create_index([("user_id", 1), ("created_at", -1)])
+    await db.categories.create_index([("user_id", 1), ("name", 1)])
 
 @app.on_event("shutdown")
 async def shutdown_db_client():
