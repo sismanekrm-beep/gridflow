@@ -18,6 +18,7 @@ const LabelPrinterSheet = forwardRef(({ items, settings, format }, ref) => {
     border_radius: format?.border_radius || 2.0,
     background: format?.background || '#FFFFFF',
     elements: format?.elements || [],
+    qualityRulesByCat: format?.qualityRulesByCat || {},
   };
 
   return (

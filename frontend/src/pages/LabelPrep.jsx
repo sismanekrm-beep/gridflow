@@ -134,6 +134,17 @@ export default function LabelPrep() {
     return map;
   }, [categories]);
 
+  // Map category id → color rules of its "Kalite" ({{quality}}) field.
+  // LabelCard uses this so {{quality}} boxes color by the product's own category.
+  const qualityRulesByCat = useMemo(() => {
+    const map = {};
+    categories.forEach(cat => {
+      const f = (cat.fields || []).find(fl => fl.var === '{{quality}}' || /^(kalite|quality)$/i.test((fl.name || '').trim()));
+      if (f?.colorRules?.length) map[cat.id] = f.colorRules;
+    });
+    return map;
+  }, [categories]);
+
   // Enrich elements with current category color rules (overwrites stale copies)
   const enrichElements = useCallback((elements) => {
     if (!elements?.length) return elements;
@@ -174,12 +185,13 @@ export default function LabelPrep() {
     border_radius: labelDesign?.border_radius || 2.0,
     background: labelDesign?.background || '#FFFFFF',
     elements: enrichElements(labelDesign?.elements || []),
+    qualityRulesByCat,
   } : null;
 
   const enrichedSelectedFormat = useMemo(() => {
     if (!selectedFormat) return selectedFormat;
-    return { ...selectedFormat, elements: enrichElements(selectedFormat.elements) };
-  }, [selectedFormat, enrichElements]);
+    return { ...selectedFormat, elements: enrichElements(selectedFormat.elements), qualityRulesByCat };
+  }, [selectedFormat, enrichElements, qualityRulesByCat]);
 
   useEffect(() => { localStorage.setItem('printer_mode', printerMode); }, [printerMode]);
   useEffect(() => { localStorage.setItem('label_printer_formats', JSON.stringify(labelFormats)); }, [labelFormats]);

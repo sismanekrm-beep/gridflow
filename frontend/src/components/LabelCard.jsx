@@ -95,8 +95,17 @@ function CustomRender({ product, settings, format }) {
           // resolveText handles standard vars + {{field:ID}}; fallback to custom_fields[fieldId] for legacy elements
           const displayValue = resolveText(el.value, product)
             || (el.fieldId ? (product.custom_fields?.[el.fieldId] || '') : '');
-          // Apply color rules: first matching rule wins
-          const matchRule = (el.colorRules || []).find(r => r.value && displayValue.trim().toLowerCase() === r.value.trim().toLowerCase());
+          // Apply color rules: first matching rule wins.
+          // Quality elements ({{quality}} text or quality bar) take the rules of the
+          // product's own category "Kalite" field, so one design works for every category.
+          const isQualityEl = el.isQualityBar || el.value?.includes('{{quality}}');
+          const byCat = format.qualityRulesByCat || {};
+          const catRules = isQualityEl ? (byCat[product?.category_id] || null) : null;
+          const rules = catRules?.length ? catRules
+            : (el.colorRules?.length ? el.colorRules
+            : (isQualityEl ? Object.values(byCat).flat() : []));
+          const matchValue = isQualityEl ? String(product?.quality || displayValue) : displayValue;
+          const matchRule = rules.find(r => r.value && matchValue.trim().toLowerCase() === r.value.trim().toLowerCase());
           const textColor = matchRule ? matchRule.textColor : (el.color || '#0F172A');
           const textBg    = matchRule ? matchRule.bgColor   : 'transparent';
           const style = {
@@ -119,7 +128,6 @@ function CustomRender({ product, settings, format }) {
             style.transform = 'rotate(180deg)';
             style.justifyContent = 'center';
           }
-          const isQualityEl = el.isQualityBar || el.value?.includes('{{quality}}');
           if (isQualityEl && !matchRule) {
             elStyle.backgroundColor = qualityColor.bg;
             style.color = qualityColor.text;
